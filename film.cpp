@@ -1,3 +1,4 @@
+#include "gait.h"
 #include <cmath>
 #include <algorithm>
 #include <cstdio>
@@ -159,15 +160,29 @@ void packet(V p,Basis m){
  for(int k=1;k<=8;k++){F f=k*pi/4;V b=a+m(0,.022*sinf(f),.021*cosf(f));rod(last,b,.0017,gold);last=b;}
  }
 }
+// A pad casts a short contact shadow that fades as the toes lift.
+void footShade(V centre,F size,F swing) {
+ if(casting)return;
+ F radius=size*(1-.33*swing);
+ V c{centre.x+.009f*size,-.0007f,centre.z};
+ V a=c+X*(.086*radius);
+ V colour=C(0x462f40,0x935859,swing);
+ for(int i=1;i<=16;i++){
+  F angle=i*pi/8;
+  V b=c+X*(.086*radius*cosf(angle))+Z*(.047*radius*sinf(angle));
+  tri(project(c),project(a),project(b),colour);
+  a=b;
+ }
+}
 void dog(V root,F yaw,F gait,F phase,F sit,F look,F pitch,F lean,bool carry,F size){
  Basis m=turn(yaw,0);F s=size;
  auto D=[&](F a,F b,F c){return root+m(a,b,c)*s;};
  auto E=[&](V p,F a,F b,F c,int col){egg(p,V{a,b,c}*s,col,m);};
  // A foot stays in world space during stance. Swing returns it along a lifted arc.
  int seq=int(t/10);
- F speed=seq==1?1:seq==7?.8:seq==12?.22:seq==22?.2:.7;
- F rate=gait>.8?speed/(.54*s):.68;
- if(gait>0)phase=2*pi*rate*t;
+ auto track=walk::shot(seq);
+ const double seconds=t-seq*10.;
+ if(gait>0)phase=2*pi*track.frequency()*seconds;
  F breath=.005*sinf(t*2.73)+.002*sinf(t*5.38),b=.445+breath+.018*gait*cosf(2*phase-.42);
  look+=.046*sinf(t*1.68)+.022*sinf(t*3.57);
  pitch+=.035*sinf(t*1.9)+.033*gait*cosf(phase*2-.9);
@@ -184,18 +199,37 @@ void dog(V root,F yaw,F gait,F phase,F sit,F look,F pitch,F lean,bool carry,F si
  tail=a;
  }
  for(int side:{-1,1})for(int j:{0,1}){
- F h=phase+(side>0?pi:0)+j*1.77;
- F cycle=h/(2*pi)-floorf(h/(2*pi)),duty=gait>.8?.56:.69;
- F step=speed/(rate*s),lift=sat((cycle-duty)/(1-duty));
- F stride=step*(duty*.5-cycle+S(lift));
- if(gait==0)stride=0;
  V a=(j?chest:hip)+m(0,-.054,.094*side)*s;
- V foot=D((j?.23:-.205)+(j?.12:.2)*sit+stride,.041+.091*gait*sinf(pi*lift)*sinf(pi*lift),side*.114);
- V knee=mix(a,foot,.48)+m((j?-.056:.091)+.046*sinf(h)*gait,.04,0)*s;
- E(a,.091,.123,.076,white);
- rod(a,knee,.08*s,white,.052*s);E(knee,.056,.065,.052,white);
- rod(knee,foot,.049*s,white,.036*s);E(foot,.071,.042,.049,white);
- for(int k=-1;k<=1;k++)E(foot+m(.043,-.008,k*.026)*s,.033,.029,.018,white);
+ if(gait>0){
+  auto pad=track.sample(seconds,side,j);
+  F swing=pad.swing;
+  V foot{F(pad.x),F(-.002+.038*s+pad.rise),side*.114f*s};
+  footShade(foot,s,swing);
+  // The wrist folds under the chest, the hock trails the rear paw.
+  V wrist=foot+m(j?-.024-.046*swing:-.061-.016*swing,
+                 j?.074+.015*swing:.105+.017*swing,0)*s;
+  V joint=mix(a,wrist,j?.48:.50)+m(j?-.046-.014*swing:.092+.039*swing,
+                                    .008+.018*swing,0)*s;
+  E(a,.088,.115,.074,white);
+  rod(a,joint,.081*s,white,.049*s);
+  E(joint,.051,.056,.049,white);
+  rod(joint,wrist,.049*s,white,.033*s);
+  E(wrist,.036,.041,.035,white);
+  rod(wrist,foot,.033*s,white,.035*s);
+  Basis toes=turn(yaw,pad.toeAngle);
+  egg(foot,V{.055,.038,.046}*s,white,toes);
+  for(int k=-1;k<=1;k++){
+   V toe=foot+toes(.041-.006*abs(k),-.009,k*.025)*s;
+   egg(toe,V{.032,.029,.019}*s,white,toes);
+  }
+ }else{
+  V foot=D((j?.23:-.205)+(j?.12:.2)*sit,.041,side*.114);
+  V knee=mix(a,foot,.48)+m(j?-.056:.091,.04,0)*s;
+  E(a,.091,.123,.076,white);
+  rod(a,knee,.08*s,white,.052*s);E(knee,.056,.065,.052,white);
+  rod(knee,foot,.049*s,white,.036*s);E(foot,.071,.042,.049,white);
+  for(int k=-1;k<=1;k++)E(foot+m(.043,-.008,k*.026)*s,.033,.029,.018,white);
+ }
  }
  // Layered guard hairs on the ruff
  for(int h:{-1,1})for(int i=0;i<34;i++){
@@ -338,22 +372,24 @@ void village(){
 void frame(int no){
  t=no/24.f;int scene=int(t/10);u=t/10-scene;
  F v=S(u),x=0,yaw=0,pace=0,phase=t*7,sit=0,look=.15,pitch=.02,lean=0,sz=scene<8?.81:1;
+ auto path=walk::shot(scene);
+ if(path.speed){x=path.body(t-scene*10.);pace=path.intensity;sz=path.scale;}
  F distance=2.8,az=.72,el=.08;V aim{.18,.45,0},paper{.9,.017,0};
  bool carry=false,loose=false,legs=false,hand=false;F owner=1.22,reach=0;
  night=scene<8?.16+scene*.045:scene<12?.11:.6;
  F solar=.166-.012*(scene%8);
  switch(scene){
  case 0:distance=10-v*4;az=.14;el=.16-.09*v;aim={0,.78,0};sit=1;look=.55*v;break;
- case 1:x=t-15;pace=1;phase=t*7.7;distance=2.4;az=.1+.45*v;el=-.05;aim={x+.26f,.38,0};break;
+ case 1:distance=2.4;az=.1+.45*v;el=-.05;aim={x+.26f,.38,0};break;
  case 2:legs=true;sit=ramp(21,23);look=.5;pitch=.51*ramp(22,24);distance=3-v*.7;az=-.21;el=.05;break;
  case 3:legs=true;loose=true;distance=1.6;el=.77;aim={.73,.21,0};az=.36;lean=ramp(36,40);pitch=-.21*lean;paper.x=.63;break;
  case 4:carry=true;lean=1-ramp(40,43);look=1.23*ramp(42,46);pitch=.15-.36*lean;distance=1.8-.6*v;az=.13;aim={.36f,.43f-.19f*lean,0};el=.02;break;
  case 5:carry=true;legs=true;pitch=.36;look=.1;distance=2.3;az=.63;el=.29;aim={.55,.53,0};sit=ramp(54,56);break;
  case 6:carry=true;sit=1;look=.32;az=1.22+.45*v;distance=1.18;aim={.3,.62,0};el=.13;pitch=.14;break;
- case 7:x=-4+8*u;pace=1;phase=t*7.4;distance=5+2*v;az=.28;aim={x,.54,0};el=.19;night=.26+.54*v;break;
- case 8:case 9:case 10:x=-3.5+7*u;pace=1;phase=t*6.9;aim={x+.24f,.49,0};az=(scene-8)*.54;el=.08;distance=scene==8?3.7:scene==9?1.75:4;carry=true;night=(scene-8)*.35;sz=.86+(scene-8)*.07;break;
+ case 7:distance=5+2*v;az=.28;aim={x,.54,0};el=.19;night=.26+.54*v;break;
+ case 8:case 9:case 10:aim={x+.24f,.49,0};az=(scene-8)*.54;el=.08;distance=scene==8?3.7:scene==9?1.75:4;carry=true;night=(scene-8)*.35;break;
  case 11:sit=1;carry=true;pitch=.12;distance=1.4+.8*v;az=1.64-.42*v;aim={.38,.68,0};el=.1;break;
- case 12:x=-2.1+2.2*u;pace=.52;phase=t*4.4;distance=1.55;el=.04;az=.08;aim={x,.25,0};night=.33;break;
+ case 12:distance=1.55;el=.04;az=.08;aim={x,.25,0};night=.33;break;
  case 13:sit=ramp(130,134);legs=true;look=.26;pitch=.5-.77*ramp(135,139);distance=3.3;az=-.42;el=.08;break;
  case 14:sit=1;pitch=-.36+.25*v;distance=1.25;az=.65+.5*v;aim={.36,.659,0};el=.05;night=.72;break;
  case 15:sit=1;legs=true;az=.15;el=.18;distance=6+3*v;aim={.7,.7,0};solar=.09-.08*v;night=.71+.2*v;break;
@@ -363,7 +399,7 @@ void frame(int no){
  case 19:carry=true;lean=1-ramp(190,195);pitch=.27*v-.2*lean;look=.6*v;distance=1.88-.48*v;az=.94;el=.14;aim={.46f,.7f-.44f*lean,0};break;
  case 20:carry=true;legs=true;pitch=.35;distance=3.2;az=-.18;el=.16;aim={.53,.52,0};sit=ramp(203,207);break;
  case 21:carry=true;sit=1;look=.45;pitch=.1;distance=1.3;az=1.56+.43*v;el=.03;aim={.4,.69,0};night=.48;break;
- case 22:x=-1+2*u;pace=.49;phase=t*4;carry=true;distance=2.3+v*2;az=.17;el=.04;aim={x+.18f,.53,0};night=.43+.3*v;break;
+ case 22:carry=true;distance=2.3+v*2;az=.17;el=.04;aim={x+.18f,.53,0};night=.43+.3*v;break;
  case 23:legs=true;sit=1;distance=4+6*v;az=.34-.14*v;el=.07;aim={.4,.7,0};pitch=.32;night=.65+.32*v;solar=.08-.07*v;break;
  }
  zoom=1545;eye=aim+V{sinf(az)*cosf(el),sinf(el),cosf(az)*cosf(el)}*distance;
@@ -398,8 +434,8 @@ void frame(int no){
  egg(head+V{-.14,-.031,0},{.035,.029,.025},0xe29b72);
  }
  
- egg(root+X*.115,{.414,.006,.151},0x513746,{},10);
- for(int j:{-1,1})for(int h:{-1,1})egg(root+V{j*.2f,.005,h*.1f},{.112,.006,.066},0x533646,{},7);
+ if(!pace)egg(root+X*.115,{.414,.006,.151},0x513746,{},10);
+ if(!pace)for(int j:{-1,1})for(int h:{-1,1})egg(root+V{j*.2f,.005,h*.1f},{.112,.006,.066},0x533646,{},7);
  if(legs){
  for(int h:{-1,1}){
  V a{owner+.055f*h,.106f,.154f*h};

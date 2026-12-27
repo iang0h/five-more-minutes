@@ -21,11 +21,31 @@ Each shot lasts ten seconds. Shot numbers start at zero. Frame 1548 is 64.5 seco
 
 ![Rocky walking](walk.webp)
 
-In [dog()](../film.cpp), a paw spends part of each cycle on the ground. During contact, the body advances by the same amount that the paw moves backwards relative to the body. The two movements cancel in the world. Only during swing does the paw lift, advance and settle.
+![Frame 3000 before and after the walk revision. At right, a bent rear hock and individual paw shadows replace the straight lower leg and single oval.](paw-study.jpg)
 
-A useful check is to freeze the camera, choose a nail on the deck and watch the gap between nail and paw. A tracking camera can hide sliding. Try changing the duty fraction while keeping the speed constant. The longer stance on the return walk should feel more deliberate.
+**Frame 3000, at 02:05.** On the left, the dark oval travels with the body. On the right, follow each small shadow. It stays over a plank during contact and shrinks and lightens as the paw lifts. Rocky takes his time on the way home.
 
-The distinction between stance and swing comes from [published canine gait research](https://pmc.ncbi.nlm.nih.gov/articles/PMC5015230/). The timing here is artistic. It is not a measurement of Rocky. The model uses simplified joints and stylised fur. Its head, ears and tail follow different phases to keep the silhouette from moving as one rigid piece.
+### One cycle, four contacts
+
+[Frigon’s review of mammalian locomotion](https://pmc.ncbi.nlm.nih.gov/articles/PMC5454475/) describes a common canine walk where the rear foot lands just before the front foot on that side. Try tapping a table with four fingers in this order. Right hind, right front, left hind, left front. The previous animation led with the forepaw on each side.
+
+The animation in [gait.h](../gait.h) uses quarter-cycle spacing. The stance fraction is 56% on the outward walk and 69% on the return. These are artistic choices. [Canine gait research](https://pmc.ncbi.nlm.nih.gov/articles/PMC5015230/) explains how to measure stance time relative to a complete stride.
+
+Each contact has a fixed position on the deck. During swing a smooth curve carries the foot to the next anchor. A separate arc lifts the toes. The elbow and wrist bend differently from the knee and hock. These are approximate joint poses, so inspect the silhouette as well as the numbers.
+
+### Test before rendering
+
+Run these commands from the repository root.
+
+```bash
+mkdir -p build
+g++ -std=c++17 tests/gait.cpp -o build/check-gait
+build/check-gait
+bash preview.sh 3000
+bash render.sh --shots 1 7 8 9 10 12 22
+```
+
+The [test](../tests/gait.cpp) checks all four paw positions across 1,680 frames. It checks footfall order, the number of supporting paws, and whether a foot moves between consecutive planted samples. A passing test cannot detect a poor camera angle or a mesh cutting through the deck. Scrub frames 2996–3011 in shot 12 and watch the near rear toes leave and return to the boards. For a faster comparison, run just `bash render.sh --shots 1 12`.
 
 ## Light the harbour, then the face
 

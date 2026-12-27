@@ -13,4 +13,18 @@ render_shot() {
   echo "Rendered shot $shot"
 }
 export -f render_shot
-seq "${1:-0}" "${2:-23}" | xargs -P "${JOBS:-5}" -n 1 bash -eo pipefail -c 'render_shot "$0"'
+if [[ ${1:-} == --shots ]]; then
+  shift
+  (( $# )) || { echo "Supply at least one shot ID" >&2; exit 1; }
+  shots=("$@")
+else
+  (( $# <= 2 )) || { echo "Use --shots for a list" >&2; exit 1; }
+  start=${1:-0}
+  end=${2:-23}
+  [[ $start =~ ^([0-9]|1[0-9]|2[0-3])$ && $end =~ ^([0-9]|1[0-9]|2[0-3])$ ]] && (( start <= end )) || exit 1
+  mapfile -t shots < <(seq "$start" "$end")
+fi
+for i in "${shots[@]}"; do
+  [[ $i =~ ^([0-9]|1[0-9]|2[0-3])$ ]] || { echo "Invalid shot ID $i" >&2; exit 1; }
+done
+printf '%s\n' "${shots[@]}" | sort -nu | xargs -P "${JOBS:-5}" -n 1 bash -eo pipefail -c 'render_shot "$0"'

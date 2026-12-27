@@ -70,7 +70,8 @@ The final step mixes in the supplied four-minute soundtrack and decodes every fr
 
 | To change | Start here | First test |
 | --- | --- | --- |
-| Rocky’s ears, eyes and stride | `dog()` in [film.cpp](film.cpp) | Shots 01 and 14 |
+| Paw contact and footfall order | [gait.h](gait.h) and [the gait test](tests/gait.cpp) | Shots 01 and 12 |
+| Rocky’s ears and eyes | `dog()` in [film.cpp](film.cpp) | Shots 01 and 14 |
 | Camera distance and timing | `frame()` | Shot 06 |
 | Houses, boats and lanterns | `village()` | Shot 00 |
 | Sky, water and sunset | `backdrop()`, `paint()`, `finish()` | Shots 00 and 15 |
