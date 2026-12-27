@@ -75,6 +75,30 @@ bash preview.sh 1548
 bash render.sh --shots 6 11 14 21
 ```
 
+## Pass the packet from deck to mouth
+
+![Rocky's second pickup in three steps. The upper row shows the old gap under his muzzle. The lower row shows the edge following his mouth.](pickup.jpg)
+
+**Frames 4560, 4591 and 4613.** Read each row from left to right. In the earlier cut above, look at the space between Rocky’s nose and the paper. In the revision below, follow the middle of the edge nearest him. The same move takes three seconds when he’s young and five when he’s eleven.
+
+[Blender’s Child Of constraint](https://docs.blender.org/manual/en/latest/animation/constraints/relationship/child_of.html) lets an animator change which object controls a prop while keeping an offset. We used that idea in [pickupPose](../film.cpp). The trick is to choose a point both objects can agree on.
+
+1. Lay the packet flat. Hold its near edge still while the dog approaches. Bring the mouth to that edge.
+2. At the cut, switch control to the mouth. The four corners should have the same world positions on either side of the switch, even when the camera moves.
+3. As the muzzle rises, rotate the paper about that edge. Subtract half the paper height along its local up axis to locate its centre. Wait until the lower corners have clearance before following the head’s sideways tilt.
+
+Run these commands from the repository root. [The test](../tests/pickup.cpp) samples 482 pairs of poses at two body sizes. It checks the fixed edge, mouth attachment, corner heights and the moment control changes. The paper is rigid. The test cannot detect fur clipping or judge the timing.
+
+```bash
+mkdir -p build
+g++ -std=c++17 tests/pickup.cpp -o build/check-pickup
+build/check-pickup
+bash preview.sh 4591
+bash render.sh --shots 3 4 18 19
+```
+
+**Try one change.** In a separate copy, change the lift interval in shot 19 from 190–195 to 190–193. Compare frames 4591 and 4613. Does the older dog still seem to be deciding? Check frames 959–960 and 4559–4560 for a jump at each cut.
+
 ## Light the harbour, then the face
 
 ![The jetty](cover.jpg)

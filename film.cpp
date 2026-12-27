@@ -161,6 +161,32 @@ void packet(V p,Basis m){
  for(int k=1;k<=8;k++){F f=k*pi/4;V b=a+m(0,.022*sinf(f),.021*cosf(f));rod(last,b,.0017,gold);last=b;}
  }
 }
+// One anchor for shots 3/4 and 18/19. The paper stays full size as Rocky ages.
+struct Pickup {
+ V neck, bite, centre;
+ Basis head, card;
+};
+Pickup pickupPose(V root,F size,V neck,F yaw,F pitch,F roll,F lean,bool carrying){
+ const V lip{.281,-.073,0};
+ const V edge=root+V{.64f*size,.002,0};
+ F settle=lean*lean;
+ yaw*=1-settle;
+ pitch+=(-.595f-pitch)*settle;
+ roll*=1-settle;
+ Basis head=turn(yaw,pitch,roll);
+ V offset=head(lip.x,lip.y,lip.z)*size;
+ neck=mix(neck,edge-offset,settle*lean);
+ // Keep the mouth above the boards through the last part of the lean.
+ neck.y=max(neck.y,edge.y+.24f*size*(1-lean)-offset.y);
+ V bite=neck+offset;
+ // Pivot around the near edge. Delay sideways tilt until both corners clear.
+ V pivot=carrying?bite:edge;
+ F lift=max(0.f,pivot.y-edge.y);
+ F hang=S(lift/.34f);
+ F tilt=pi*.5f+(pitch+.37f-pi*.5f)*hang;
+ Basis card=turn(carrying?yaw:0,tilt,roll*S((lift-.19f)/.13f));
+ return{neck,bite,pivot-card.j*.091f,head,card};
+}
 // A pad casts a short contact shadow that fades as the toes lift.
 void footShade(V centre,F size,F swing) {
  if(casting)return;
@@ -238,10 +264,6 @@ void dog(V root,F yaw,F gait,F phase,F sit,F look,F pitch,F lean,bool carry,F si
  V p=chest+m(a,.13-f*.192,z)*s;
  rod(p,p+m(-.046,-.066-.023*cosf(7*i),h*.018)*s,.013*s,white,.0006);}
  V neck=chest+m(.09+.126*lean,.205+.035*sit-.363*lean+.015*cosf(phase)*gait,0)*s;
- rod(chest,neck,.159*s,white,.126*s);
- E(mix(chest,neck,.47),.172,.174,.16,white);
- rod(mix(chest,neck,.52),mix(chest,neck,.66),.163*s,0x96332a);
- E(mix(chest,neck,.55)+m(.14,-.057,.04)*s,.018,.037,.027,gold);
  bool portrait=acting::portrait(seq);
  auto beat=acting::cue(seq,seconds);
  F roll=.043*sinf(t*2.9)+.12*sinf(t*1.4)*(!gait);
@@ -250,7 +272,19 @@ void dog(V root,F yaw,F gait,F phase,F sit,F look,F pitch,F lean,bool carry,F si
   pitch+=(seq==14?.205:.105)*beat.nod-.035;
   roll=.017*sinf(t*2)+(seq==6?.169:-.083)*beat.tilt;
  }
- Basis l=turn(yaw+look,pitch+.026*sinf(t*2),roll);
+ F headPitch=pitch+.026*sinf(t*2);
+ Basis l=turn(yaw+look,headPitch,roll);
+ bool picking=seq==3||seq==4||seq==18||seq==19;
+ if(picking){
+  auto pose=pickupPose(root,s,neck,yaw+look,headPitch,roll,lean,carry);
+  neck=pose.neck;
+  l=pose.head;
+  packet(pose.centre,pose.card);
+ }
+ rod(chest,neck,.159*s,white,.126*s);
+ E(mix(chest,neck,.47),.172,.174,.16,white);
+ rod(mix(chest,neck,.52),mix(chest,neck,.66),.163*s,0x96332a);
+ E(mix(chest,neck,.55)+m(.14,-.057,.04)*s,.018,.037,.027,gold);
  auto A=[&](F a,F b,F c){return neck+l(a,b,c)*s;};
  auto B=[&](F x,F y,F z,F i,F j,F k,int c){egg(A(x,y,z),V{i,j,k}*s,c,l,14);};
  if(portrait)egg(neck,V{.179,.184,.179}*s,white,l,23);
@@ -337,7 +371,7 @@ void dog(V root,F yaw,F gait,F phase,F sit,F look,F pitch,F lean,bool carry,F si
   // Parent the top centre of the packet to the bite, including head roll.
   Basis card{l.i*cosf(.37)+l.j*sinf(.37),l.j*cosf(.37)-l.i*sinf(.37),l.k};
   packet(A(.275,-.073,0)-card.j*.091,card);
- }else if(carry){F f=S((lean-.65)/.35);packet(mix(A(.304,-.137,0),D(.782,.026,0),f),turn(yaw+look+1.1*f,(pitch+.37)*(1-f)+pi*.5*f));}
+ }else if(carry&&!picking)packet(A(.304,-.137,0),turn(yaw+look,pitch+.37));
 }
 void village(){
  // Headlands, palms, lantern strings and moored fishing boats
@@ -442,16 +476,16 @@ void frame(int no){
  F v=S(u),x=0,yaw=0,pace=0,phase=t*7,sit=0,look=.15,pitch=.02,lean=0,sz=scene<8?.81:1;
  auto path=walk::shot(scene);
  if(path.speed){x=path.body(t-scene*10.);pace=path.intensity;sz=path.scale;}
- F distance=2.8,az=.72,el=.08;V aim{.18,.45,0},paper{.9,.017,0};
- bool carry=false,loose=false,legs=false,hand=false;F owner=1.22,reach=0;
+ F distance=2.8,az=.72,el=.08;V aim{.18,.45,0};
+ bool carry=false,legs=false,hand=false;F owner=1.22,reach=0;
  night=scene<8?.16+scene*.045:scene<12?.11:.6;
  F solar=.166-.012*(scene%8);
  switch(scene){
  case 0:distance=10-v*4;az=.14;el=.16-.09*v;aim={0,.78,0};sit=1;look=.55*v;break;
  case 1:distance=2.4;az=.1+.45*v;el=-.05;aim={x+.26f,.38,0};break;
  case 2:legs=true;sit=ramp(21,23);look=.5;pitch=.51*ramp(22,24);distance=3-v*.7;az=-.21;el=.05;break;
- case 3:legs=true;loose=true;distance=1.6;el=.77;aim={.73,.21,0};az=.36;lean=ramp(36,40);pitch=-.21*lean;paper.x=.63;break;
- case 4:carry=true;lean=1-ramp(40,43);look=1.23*ramp(42,46);pitch=.15-.36*lean;distance=1.8-.6*v;az=.13;aim={.36f,.43f-.19f*lean,0};el=.02;break;
+ case 3:legs=true;distance=1.6;el=.77;aim={.73,.21,0};az=.36;lean=ramp(36,40);pitch=-.21*lean;break;
+ case 4:carry=true;lean=1-ramp(40,43);look=1.23*ramp(42,46);pitch=.15-.36*lean;distance=1.8-.6*v;az=.49-.29*v;aim={.36f,.43f-.19f*lean,0};el=.105;break;
  case 5:carry=true;legs=true;pitch=.36;look=.1;distance=2.3;az=.63;el=.29;aim={.55,.53,0};sit=ramp(54,56);break;
  case 6:carry=true;sit=1;look=.32;az=1.22+.45*v;distance=1.14-.12*v;aim={.31,.57,.025};el=.13;pitch=.14;break;
  case 7:distance=5+2*v;az=.28;aim={x,.54,0};el=.19;night=.26+.54*v;break;
@@ -463,7 +497,7 @@ void frame(int no){
  case 15:sit=1;legs=true;az=.15;el=.18;distance=6+3*v;aim={.7,.7,0};solar=.09-.08*v;night=.71+.2*v;break;
  case 16:sit=1;legs=true;hand=true;reach=v;aim={1,.75f-.39f*v,0};distance=1.6;az=.56;el=.24;break;
  case 17:sit=1;legs=true;hand=true;reach=1;aim={.74,.39,0};distance=1.44;az=-.31;el=.39;pitch=-.47*ramp(171,175);look=.09;break;
- case 18:legs=true;loose=true;paper.x=.782;sit=1-ramp(182,185);lean=ramp(185,190);pitch=-.2*lean;distance=2.34;az=.24;aim={.51,.41,0};el=.01;break;
+ case 18:legs=true;sit=1-ramp(182,185);lean=ramp(185,190);pitch=-.2*lean;distance=2.34;az=.24;aim={.51,.41,0};el=.01;break;
  case 19:carry=true;lean=1-ramp(190,195);pitch=.27*v-.2*lean;look=.6*v;distance=1.88-.48*v;az=.94;el=.14;aim={.46f,.7f-.44f*lean,0};break;
  case 20:carry=true;legs=true;pitch=.35;distance=3.2;az=-.18;el=.16;aim={.53,.52,0};sit=ramp(203,207);break;
  case 21:carry=true;sit=1;look=.45;pitch=.1;distance=1.21-.15*S((u-.33)/.46);az=1.42+.23*v;el=.03;aim={.4,.69,.066};night=.48;break;
@@ -519,10 +553,11 @@ void frame(int no){
  packet(p,turn(2.06,.47));
  for(int i=0;i<4;i++)egg(wrist+V{-.045f,-.034f,.028f*i-.048f},{.036,.053,.016},0xe9a77a);
  }}
- if(loose)packet(paper,turn(1.1,pi/2));
  dog(root,yaw,pace,phase,sit,look,pitch,lean,carry,sz);finish();
 }
+#ifndef PICKUP_TEST
 int main(int argc,char**argv){
  atmosphere();int first=atoi(argv[1]),end=atoi(argv[2]),step=argc>3?atoi(argv[3]):1;
  for(int i=first;i<end;i+=step){frame(i);fwrite(out,1,sizeof(out),stdout);}
 }
+#endif

@@ -31,6 +31,8 @@ Keep the original safe. Don't publish anything.
 
 [See how Rocky answers with a glance](docs/directors-notebook.md#let-the-eyes-move-first) · [Compare the original and revised close-up](docs/portrait.jpg)
 
+[Study both packet pickups](docs/directors-notebook.md#pass-the-packet-from-deck-to-mouth) · [See the three-frame comparison](docs/pickup.jpg)
+
 ## Draw one frame first
 
 Use Bash, GCC with GNU C++17, Python 3.9+, FFmpeg and ffprobe with libx264 and libass. The captions use Playfair Display, DejaVu Serif and DejaVu Sans. Font substitution may change spacing. The tested environment is Linux with FFmpeg 7.1.6. No GPU, API keys or video generation service required.
@@ -73,6 +75,7 @@ The final step mixes in the supplied four-minute soundtrack and decodes every fr
 | To change | Start here | First test |
 | --- | --- | --- |
 | Paw contact and footfall order | [gait.h](gait.h) and [the gait test](tests/gait.cpp) | Shots 01 and 12 |
+| Picking up the packet | `pickupPose()` in [film.cpp](film.cpp) and [its test](tests/pickup.cpp) | Shots 03–04 and 18–19 |
 | Timing the offer | [expression.h](expression.h) and [its test](tests/expression.cpp) | Shots 06 and 21 |
 | Rocky’s ears and eyes | `dog()` in [film.cpp](film.cpp) | Shots 01 and 14 |
 | Camera distance and timing | `frame()` | Shot 06 |
