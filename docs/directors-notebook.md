@@ -47,6 +47,34 @@ bash render.sh --shots 1 7 8 9 10 12 22
 
 The [test](../tests/gait.cpp) checks all four paw positions across 1,680 frames. It checks footfall order, the number of supporting paws, and whether a foot moves between consecutive planted samples. A passing test cannot detect a poor camera angle or a mesh cutting through the deck. Scrub frames 2996–3011 in shot 12 and watch the near rear toes leave and return to the boards. For a faster comparison, run just `bash render.sh --shots 1 12`.
 
+## Let the eyes move first
+
+![Frame 1548 before and after. At right, Rocky raises his gaze and tips the packet with his head.](portrait.jpg)
+
+The first offer is a cheeky request. The second is an answer. Keep the prop the same and change how long the dog takes to look up. In shot 06 the gaze crosses halfway at local frame 54, the turn at 64. In shot 21 those moments come at 104 and 121. Both shots run at 24 fps.
+
+![A short preview of the glance, head tilt and packet following the muzzle](offer.webp)
+
+### Three small changes
+
+1. **Gaze.** [A study of dogs’ eye and inner brow movements](https://pmc.ncbi.nlm.nih.gov/articles/PMC7925631/) reports an association between the two. We move the inner end of the brow as the iris rises. The audience supplies the meaning. The chosen timing is fictional.
+2. **Silhouette.** [Disney Animation’s look development overview](https://www.disneyanimation.com/process/look-development/) describes using guide curves to shape hair. Our small renderer uses tapered strips along quadratic curves around the ears, cheeks and crown. Stable roots prevent the tufts jumping between frames. These are simplified portrait details in shots 06, 11, 14 and 21.
+3. **Contact.** The packet used to rotate independently of the head tilt. In the three carrying portraits, the top midpoint now follows a point at the mouth. Subtract the card’s half-height along its own up axis to get its centre. Tilting the head turns both the card and the point together.
+
+### Give your agent one timing edit
+
+> Change the young dog’s glance in expression.h from 2.15 to 2.65 seconds. Keep the return offer unchanged. Compare frames 1494 and 1506 with the originals, then restore the published timing. Explain what the pause changes without adding captions.
+
+Run the following at the repository root. The test samples 960 poses and checks that the eyes lead the head, that each portrait has two full blinks and that the controls stay in range. It cannot tell you whether the expression feels right.
+
+```bash
+mkdir -p build
+g++ -std=c++17 tests/expression.cpp -o build/check-face
+build/check-face
+bash preview.sh 1548
+bash render.sh --shots 6 11 14 21
+```
+
 ## Light the harbour, then the face
 
 ![The jetty](cover.jpg)

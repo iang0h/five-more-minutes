@@ -1,3 +1,4 @@
+#include "expression.h"
 #include "gait.h"
 #include <cmath>
 #include <algorithm>
@@ -241,12 +242,75 @@ void dog(V root,F yaw,F gait,F phase,F sit,F look,F pitch,F lean,bool carry,F si
  E(mix(chest,neck,.47),.172,.174,.16,white);
  rod(mix(chest,neck,.52),mix(chest,neck,.66),.163*s,0x96332a);
  E(mix(chest,neck,.55)+m(.14,-.057,.04)*s,.018,.037,.027,gold);
- Basis l=turn(yaw+look,pitch+.026*sinf(t*2),.043*sinf(t*2.9)+.12*sinf(t*1.4)*(!gait));
+ bool portrait=acting::portrait(seq);
+ auto beat=acting::cue(seq,seconds);
+ F roll=.043*sinf(t*2.9)+.12*sinf(t*1.4)*(!gait);
+ if(portrait){
+  look+=-.076*beat.turn;
+  pitch+=(seq==14?.205:.105)*beat.nod-.035;
+  roll=.017*sinf(t*2)+(seq==6?.169:-.083)*beat.tilt;
+ }
+ Basis l=turn(yaw+look,pitch+.026*sinf(t*2),roll);
  auto A=[&](F a,F b,F c){return neck+l(a,b,c)*s;};
  auto B=[&](F x,F y,F z,F i,F j,F k,int c){egg(A(x,y,z),V{i,j,k}*s,c,l,14);};
- B(0,0,0,.179,.184,.179,white);
+ if(portrait)egg(neck,V{.179,.184,.179}*s,white,l,23);
+ else B(0,0,0,.179,.184,.179,white);
  B(.105,-.032,0,.117,.122,.142,white);
  for(int h:{-1,1}){
+ if(portrait){
+  // Lock the roots to the skull. Sweep the fringe around the ear and
+  // taper every lock along a quadratic guide. No random sampling per frame.
+  F flick=.017*beat.ears*(h==1?1:.55)+.003*sinf(t*2.6+h);
+  egg(A(-.034,-.038+flick,.159*h),V{.104,.157,.061}*s,fur,l,18);
+  auto lock=[&](V p,V q,V r,V width,int colour){
+   V prev=p,side=width;
+   for(int seg=1;seg<=4;seg++){
+    F f=.25*seg;
+    V tip=mix(mix(p,q,f),mix(q,r,f),f);
+    V next=width*(1-f*f);
+    quad(prev-side,prev+side,tip+next,tip-next,colour);
+    prev=tip;side=next;
+   }
+  };
+  for(int k=0;k<44;k++){
+   F f=k/43.f, curl=.009*sinf(3.7*k),w=.5+.5*sinf(k*2.41+h);
+   F x=-.116+.186*f, z=.164+.036*sinf(pi*f);
+   lock(A(x,.044+flick,h*z),A(x+.014,-.066+flick,h*(z+.044)),
+        A(x-.032+curl,-.146-.05*sinf(pi*f)-.024*w+flick,h*(z+.015+curl)),
+        l(.0055,0,h*.001)*s,k%3==0?0xffe7c2:0xeed1a7);
+  }
+  for(int k=0;k<36;k++){
+   F a=.24+1.18*k/35, z=.164*sinf(a),x=.166*cosf(a);
+   F taper=.012*sinf(7.9*k+h);
+   lock(A(x,-.026,h*z),A(x,-.105,h*(z+.014)),
+        A(x-.048,-.16-.031*cosf(a)+taper,h*(z+.024+taper)),
+        l(-.008*sinf(a),0,h*.008*cosf(a))*s,k%4?white:0xf6dfbd);
+  }
+  for(int k=0;k<50;k++){
+   F a=1.31*k/49, y=.178*cosf(a),z=.175*sinf(a);
+   F tip=.011+.006*sinf(13.1*k+h);
+   lock(A(.016,y,h*z),A(.014,y+.015,h*(z+.008)),
+        A(-.021,y+tip-.014*a,h*(z+tip+.014*a)),
+        l(0,-.005*sinf(a),h*.005*cosf(a))*s,k%3?white:0xffe2ae);
+  }
+  // Let eye motion precede the head. The inner brow follows the gaze.
+  F openness=.052+.948*beat.open;
+  F eyeY=.025+(.009*beat.glance-.004*beat.turn-.003)*openness;
+  F eyeZ=.089*h-.006*(beat.glance-beat.turn);
+  B(.143,.029,.089*h,.040,.034,.038,0xe2bea0);
+  B(.164,.024,.089*h,.027,.024*openness,.031,0x2a1920);
+  B(.179,eyeY,eyeZ,.016,.020*openness,.020,0x774128);
+  B(.188,eyeY+.002*openness,eyeZ,.011,.016*openness,.015,0x191422);
+  if(openness>.15){
+   B(.198,eyeY+.01*openness,eyeZ-.005,.0048*openness,.0048*openness,.0048*openness,0x1fff9e1);
+   B(.199,eyeY-.004*openness,eyeZ+.007,.0018,.0018,.0018,0x1fff6d2);
+  }
+  V arch=l(-.46*h,-h*(.13+.21*beat.glance),1).unit();
+  V normal=l.j.cross(arch).unit();
+  egg(A(.143,.05+.005*beat.glance,.09*h),V{.019,.011,.048}*s,
+      white,{normal,arch.cross(normal),arch},16);
+  continue;
+ }
  F flap=.021*sinf(phase*2-1.31)*gait+.005*sinf(t*3)+.009*powf(max(0.f,sinf(t*2.6+h)),18);
  egg(A(-.055,-.035+flap,.157*h),V{.097,.164,.054}*s,fur,turn(yaw+look,pitch-.3-gait*.24,.19*h),15);
  for(int k=0;k<6;k++)B(-.125+.026*k,-.12+flap,.18*h,.023,.071-.004*k,.024,fur);
@@ -269,7 +333,11 @@ void dog(V root,F yaw,F gait,F phase,F sit,F look,F pitch,F lean,bool carry,F si
  B(.297,-.01,0,.037,.035,.052,0x39232b);
  B(.317,.003,0,.019,.022,.038,0xbe716c);
  for(int h:{-1,1})B(.326,-.01,.025*h,.009,.012,.015,0x20141b);
- if(carry){F f=S((lean-.65)/.35);packet(mix(A(.304,-.137,0),D(.782,.026,0),f),turn(yaw+look+1.1*f,(pitch+.37)*(1-f)+pi*.5*f));}
+ if(portrait&&carry){
+  // Parent the top centre of the packet to the bite, including head roll.
+  Basis card{l.i*cosf(.37)+l.j*sinf(.37),l.j*cosf(.37)-l.i*sinf(.37),l.k};
+  packet(A(.275,-.073,0)-card.j*.091,card);
+ }else if(carry){F f=S((lean-.65)/.35);packet(mix(A(.304,-.137,0),D(.782,.026,0),f),turn(yaw+look+1.1*f,(pitch+.37)*(1-f)+pi*.5*f));}
 }
 void village(){
  // Headlands, palms, lantern strings and moored fishing boats
@@ -385,7 +453,7 @@ void frame(int no){
  case 3:legs=true;loose=true;distance=1.6;el=.77;aim={.73,.21,0};az=.36;lean=ramp(36,40);pitch=-.21*lean;paper.x=.63;break;
  case 4:carry=true;lean=1-ramp(40,43);look=1.23*ramp(42,46);pitch=.15-.36*lean;distance=1.8-.6*v;az=.13;aim={.36f,.43f-.19f*lean,0};el=.02;break;
  case 5:carry=true;legs=true;pitch=.36;look=.1;distance=2.3;az=.63;el=.29;aim={.55,.53,0};sit=ramp(54,56);break;
- case 6:carry=true;sit=1;look=.32;az=1.22+.45*v;distance=1.18;aim={.3,.62,0};el=.13;pitch=.14;break;
+ case 6:carry=true;sit=1;look=.32;az=1.22+.45*v;distance=1.14-.12*v;aim={.31,.57,.025};el=.13;pitch=.14;break;
  case 7:distance=5+2*v;az=.28;aim={x,.54,0};el=.19;night=.26+.54*v;break;
  case 8:case 9:case 10:aim={x+.24f,.49,0};az=(scene-8)*.54;el=.08;distance=scene==8?3.7:scene==9?1.75:4;carry=true;night=(scene-8)*.35;break;
  case 11:sit=1;carry=true;pitch=.12;distance=1.4+.8*v;az=1.64-.42*v;aim={.38,.68,0};el=.1;break;
@@ -398,7 +466,7 @@ void frame(int no){
  case 18:legs=true;loose=true;paper.x=.782;sit=1-ramp(182,185);lean=ramp(185,190);pitch=-.2*lean;distance=2.34;az=.24;aim={.51,.41,0};el=.01;break;
  case 19:carry=true;lean=1-ramp(190,195);pitch=.27*v-.2*lean;look=.6*v;distance=1.88-.48*v;az=.94;el=.14;aim={.46f,.7f-.44f*lean,0};break;
  case 20:carry=true;legs=true;pitch=.35;distance=3.2;az=-.18;el=.16;aim={.53,.52,0};sit=ramp(203,207);break;
- case 21:carry=true;sit=1;look=.45;pitch=.1;distance=1.3;az=1.56+.43*v;el=.03;aim={.4,.69,0};night=.48;break;
+ case 21:carry=true;sit=1;look=.45;pitch=.1;distance=1.21-.15*S((u-.33)/.46);az=1.42+.23*v;el=.03;aim={.4,.69,.066};night=.48;break;
  case 22:carry=true;distance=2.3+v*2;az=.17;el=.04;aim={x+.18f,.53,0};night=.43+.3*v;break;
  case 23:legs=true;sit=1;distance=4+6*v;az=.34-.14*v;el=.07;aim={.4,.7,0};pitch=.32;night=.65+.32*v;solar=.08-.07*v;break;
  }
