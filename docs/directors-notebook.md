@@ -48,3 +48,9 @@ ffmpeg -i build/Five-More-Minutes-1080p.mp4 -vf "select='eq(mod(n,240),120)',sca
 ```
 
 A contact sheet will reveal framing errors. It cannot prove that the dog moves naturally. Check motion at normal speed, then scrub the footfall and prop exchange frame by frame.
+
+## A frame rate label can fool you
+
+The earlier cut animated twelve poses per second and showed each twice. This version computes time from the integer frame index divided by 24. It renders a fresh pose, camera and lighting state at each step. Even then, the first full encode had 5,760 frames but only 5,758 different pictures. The dark ends of the eased fades collapsed to identical black frames in the codec.
+
+The fix was to change the fade curve and render the two affected shots again. The verification script checks decoded frames, so it sees what survived compression. Distinct frames alone cannot prove good animation. A changing background could hide a frozen dog. Inspect a walking sequence as well.

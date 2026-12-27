@@ -8,6 +8,8 @@ A small dog figures out how to buy a longer walk with an empty red packet. Eleve
 
 This started with a photo of Rocky carrying an ang pao. The exchange on the jetty is fictional. The easiest way to learn how the film works is to change one moment and see what happens.
 
+**[Download the four-minute screening copy](https://raw.githubusercontent.com/iang0h/five-more-minutes/main/docs/screening.mp4)** · 360p · about 12 MB · sound on
+
 [Start with your agent](AGENTS.md) · [Explore the shots](docs/directors-notebook.md) · [Read the renderer](film.cpp) · [Edit the story](titles.py)
 
 ## Give this to your coding agent
@@ -58,7 +60,9 @@ JOBS=4 bash render.sh
 bash finish.sh
 ```
 
-The result is **build/Five-More-Minutes-1080p.mp4**. Leave a few GB free. Reduce JOBS to 1 on a small machine. To repair one shot, run `bash render.sh 6 6` and then `bash finish.sh`. Render every affected shot after a global change.
+For the small shareable edition, run `bash screening.sh` after the full render.
+
+The result of the full render is **build/Five-More-Minutes-1080p.mp4**. Leave a few GB free. Reduce JOBS to 1 on a small machine. To repair one shot, run `bash render.sh 6 6` and then `bash finish.sh`. Render every affected shot after a global change.
 
 The final step mixes in the supplied four-minute soundtrack and decodes every frame to check timing, resolution and repeated pictures. Run it again with `python3 verify.py build/Five-More-Minutes-1080p.mp4`.
 

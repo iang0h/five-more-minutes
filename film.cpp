@@ -133,7 +133,7 @@ void backdrop(){
  }}
 }
 void finish(){
- V halo=project(eye+sun*100);if(halo.z<.12)halo.x=-5000;F fade=min(ramp(0,1.4),1-ramp(237,240));
+ V halo=project(eye+sun*100);if(halo.z<.12)halo.x=-5000;F fade=min(sat(t/1.4),sat((240-t)/3.0));
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
  int i=y*W+x;Pix a=buf[i];V c=a.c;
  if(a.z<90&&x>0&&y>0&&x<W-1&&y<H-1){
