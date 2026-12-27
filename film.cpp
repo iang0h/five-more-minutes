@@ -471,13 +471,14 @@ void village(){
  V a=p+X*(.18*j)+Y*(.13*sinf(t*5+i));quad(p,a,a+X*(.18*j)-Y*.055,p+Z*.12,0x332940);}
  }
 }
+#include "offer.h"
 void frame(int no){
  t=no/24.f;int scene=int(t/10);u=t/10-scene;
  F v=S(u),x=0,yaw=0,pace=0,phase=t*7,sit=0,look=.15,pitch=.02,lean=0,sz=scene<8?.81:1;
  auto path=walk::shot(scene);
  if(path.speed){x=path.body(t-scene*10.);pace=path.intensity;sz=path.scale;}
  F distance=2.8,az=.72,el=.08;V aim{.18,.45,0};
- bool carry=false,legs=false,hand=false;F owner=1.22,reach=0;
+ bool carry=false,legs=false,hand=false;F owner=1.22;
  night=scene<8?.16+scene*.045:scene<12?.11:.6;
  F solar=.166-.012*(scene%8);
  switch(scene){
@@ -495,8 +496,8 @@ void frame(int no){
  case 13:sit=ramp(130,134);legs=true;look=.26;pitch=.5-.77*ramp(135,139);distance=3.3;az=-.42;el=.08;break;
  case 14:sit=1;pitch=-.36+.25*v;distance=1.25;az=.65+.5*v;aim={.36,.659,0};el=.05;night=.72;break;
  case 15:sit=1;legs=true;az=.15;el=.18;distance=6+3*v;aim={.7,.7,0};solar=.09-.08*v;night=.71+.2*v;break;
- case 16:sit=1;legs=true;hand=true;reach=v;aim={1,.75f-.39f*v,0};distance=1.6;az=.56;el=.24;break;
- case 17:sit=1;legs=true;hand=true;reach=1;aim={.74,.39,0};distance=1.44;az=-.31;el=.39;pitch=-.47*ramp(171,175);look=.09;break;
+ case 16:sit=1;legs=true;hand=true;aim={.74f,.74f-.16f*v,0};distance=2.1;az=.22;el=.19;pitch=.15*ramp(160,162)-.34*ramp(163,170);look=.15+.36*sinf(pi*u);break;
+ case 17:sit=1;legs=true;hand=true;aim={.685f,.49f-.14f*ramp(172,177),0};distance=1.89-.21*v;az=-.18;el=.41;pitch=-.19-.34*ramp(170,174.5);look=.15-.12*ramp(170,173);break;
  case 18:legs=true;sit=1-ramp(182,185);lean=ramp(185,190);pitch=-.2*lean;distance=2.34;az=.24;aim={.51,.41,0};el=.01;break;
  case 19:carry=true;lean=1-ramp(190,195);pitch=.27*v-.2*lean;look=.6*v;distance=1.88-.48*v;az=.94;el=.14;aim={.46f,.7f-.44f*lean,0};break;
  case 20:carry=true;legs=true;pitch=.35;distance=3.2;az=-.18;el=.16;aim={.53,.52,0};sit=ramp(203,207);break;
@@ -510,14 +511,16 @@ void frame(int no){
  V root{x,.005,0};
  fill(shadow,shadow+N,0);casting=true;
  dog(root,yaw,pace,phase,sit,look,pitch,lean,carry,sz);
- if(legs)box({owner,.7,0},{.13,.7,.19},dark);
+ if(hand)offer::draw(t);
+ else if(legs)box({owner,.7,0},{.13,.7,.19},dark);
  casting=false;
  for(int i=0;i<N;i++)if(shadow[i]&&buf[i].z<15){
  V ray=fw+rt*((i%W-W/2)/zoom)+up*((H/2-i/W)/zoom);
  V q=eye+ray*buf[i].z;
  if(abs(q.y)<.06&&abs(q.z)<1.35)buf[i].c=buf[i].c*.6+V{5,9,24};
  }
- if(legs){
+ if(hand)offer::draw(t);
+ else if(legs){
  egg({owner,.014,0},{.38,.012,.34},0x563341);
  egg({owner,1.51,0},{.166,.17,.258},0xe6d8bd);
  rod({owner,1.5,0},{owner,1.76,0},.094,0xce805e);
@@ -529,7 +532,7 @@ void frame(int no){
  egg(head+V{-.129f,.002f,.051f*j},{.013,.009,.01},dark);
  V shoulder{owner,1.5f,j*.225f},elbow{owner-.034f,1.19f,j*.266f};
  rod(shoulder,elbow,.093,0xe6d8bd,.074);egg(shoulder,{.095,.1,.093},0xe6d8bd);
- if(!hand||j<0){
+ {
  V wrist{owner-.12f+.025f*sinf(t*2),.883f,j*.254f};
  rod(elbow,wrist,.072,0xdc956f,.045);egg(wrist,{.052,.096,.042},0xd38c65);}
  }
@@ -538,7 +541,7 @@ void frame(int no){
  
  if(!pace)egg(root+X*.115,{.414,.006,.151},0x513746,{},10);
  if(!pace)for(int j:{-1,1})for(int h:{-1,1})egg(root+V{j*.2f,.005,h*.1f},{.112,.006,.066},0x533646,{},7);
- if(legs){
+ if(legs&&!hand){
  for(int h:{-1,1}){
  V a{owner+.055f*h,.106f,.154f*h};
  egg(a-X*.064,{.176,.083,.074},0x283243);
@@ -546,13 +549,7 @@ void frame(int no){
  rod(a,a+Y*.96,.076,0x294156,.117);rod(a+Y*.11,a+Y*.16,.086,0x4a6070);
  }
  box({owner,1.25,0},{.146,.29,.226},0xe6d8bd);
- if(hand){
- V p{1.01f-.216f*reach,.807f-.65f*reach,.02};
- V wrist=p+V{.013,.055,.121};rod(wrist,{1.17,1.22,.27},.047,0xda9066,.073);
- egg(wrist,{.064,.095,.058},0xe49f73);
- packet(p,turn(2.06,.47));
- for(int i=0;i<4;i++)egg(wrist+V{-.045f,-.034f,.028f*i-.048f},{.036,.053,.016},0xe9a77a);
- }}
+ }
  dog(root,yaw,pace,phase,sit,look,pitch,lean,carry,sz);finish();
 }
 #ifndef PICKUP_TEST

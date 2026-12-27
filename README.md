@@ -33,6 +33,8 @@ Keep the original safe. Don't publish anything.
 
 [Study both packet pickups](docs/directors-notebook.md#pass-the-packet-from-deck-to-mouth) · [See the three-frame comparison](docs/pickup.jpg)
 
+[Animate the owner’s reach](docs/directors-notebook.md#let-the-owner-ask) · [Watch the hand release the packet](docs/reach.webp)
+
 ## Draw one frame first
 
 Use Bash, GCC with GNU C++17, Python 3.9+, FFmpeg and ffprobe with libx264 and libass. The captions use Playfair Display, DejaVu Serif and DejaVu Sans. Font substitution may change spacing. The tested environment is Linux with FFmpeg 7.1.6. No GPU, API keys or video generation service required.
@@ -64,7 +66,7 @@ JOBS=4 bash render.sh
 bash finish.sh
 ```
 
-For the small shareable edition, run `bash screening.sh` after the full render.
+For the small shareable edition, run `bash finish.sh && bash screening.sh` after rendering all shots. The first command assembles a temporary MP4, verifies it and only then replaces the master. If a shot is missing or verification fails, the previous master stays in place. Keep a separate copy of any earlier cut you want to retain after a successful build.
 
 The result of the full render is **build/Five-More-Minutes-1080p.mp4**. Leave a few GB free. Reduce JOBS to 1 on a small machine. To repair one shot, run `bash render.sh 6 6` and then `bash finish.sh`. Render every affected shot after a global change.
 
@@ -75,6 +77,7 @@ The final step mixes in the supplied four-minute soundtrack and decodes every fr
 | To change | Start here | First test |
 | --- | --- | --- |
 | Paw contact and footfall order | [gait.h](gait.h) and [the gait test](tests/gait.cpp) | Shots 01 and 12 |
+| Crouch and release | [offer.h](offer.h) and [its test](tests/offer.cpp) | Shots 16–17 |
 | Picking up the packet | `pickupPose()` in [film.cpp](film.cpp) and [its test](tests/pickup.cpp) | Shots 03–04 and 18–19 |
 | Timing the offer | [expression.h](expression.h) and [its test](tests/expression.cpp) | Shots 06 and 21 |
 | Rocky’s ears and eyes | `dog()` in [film.cpp](film.cpp) | Shots 01 and 14 |

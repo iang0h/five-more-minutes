@@ -75,6 +75,36 @@ bash preview.sh 1548
 bash render.sh --shots 6 11 14 21
 ```
 
+## Let the owner ask
+
+![At frames 4080, 4162 and 4204 the old arm stays extended above the jetty. Below, the owner crouches, lets go and pauses.](reach.jpg)
+
+**Watch the hand after it opens.** For eleven years Rocky has been the one asking for more time. When the owner offers the packet back, we need to see his empty hand pull away. The old cut skipped the release. Now both characters lower their heads and Rocky has a moment to decide.
+
+![The owner bends down, opens his fingers and leaves the packet on the boards.](reach.webp)
+
+### Work backwards from the paper
+
+[Unity’s two-bone IK guide](https://docs.unity3d.com/Packages/com.unity.animation.rigging@1.2/manual/constraints/TwoBoneIKConstraint.html) separates a target for the end of a limb from a hint for the joint in the middle. We applied that idea in [offer.h](../offer.h) with a little geometry. No engine is required.
+
+1. **Pick the landing place.** Use the packet from the next shot. Work backwards from its far edge to the pinch point and then to the wrist. Open the fingers just before the short drop. Keep the packet still while the hand withdraws.
+2. **Give the elbow somewhere to go.** Imagine a sphere around the shoulder with the radius of the upper arm, and another around the wrist with the radius of the forearm. Their intersection is a circle. Project the bend hint onto that circle’s plane to choose an elbow position. If the wrist is out of reach, move the body closer.
+3. **Check the silhouette.** In an early test the wrist passed through the knee. Sweeping the hand towards the camera kept the paper readable. Both shots use absolute film time so the crouch continues across the cut at 02:50.
+
+Run from the project root.
+
+```bash
+mkdir -p build
+g++ -std=c++17 tests/offer.cpp -o build/check-offer
+build/check-offer
+bash preview.sh 4162
+bash render.sh --shots 16 17
+```
+
+[The test](../tests/offer.cpp) samples 480 frames. It checks the reaching arm and both leg lengths, planted ankles, grip position, wrist clearance at the knee and the packet corners against the next shot. It cannot detect every mesh intersection. The fingers are stylised and the paper stays rigid.
+
+**Try a timing change.** In a separate copy, move the start of the rise from 174.3 to 175.3 seconds. Keep the end time fixed. Compare frame 4224 and the return to standing. Does the longer pause give Rocky room to answer, or does the owner stand up too quickly?
+
 ## Pass the packet from deck to mouth
 
 ![Rocky's second pickup in three steps. The upper row shows the old gap under his muzzle. The lower row shows the edge following his mouth.](pickup.jpg)
