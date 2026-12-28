@@ -58,7 +58,7 @@ The first offer is a cheeky request. The second is an answer. Keep the prop the 
 ### Three small changes
 
 1. **Gaze.** [A study of dogs’ eye and inner brow movements](https://pmc.ncbi.nlm.nih.gov/articles/PMC7925631/) reports an association between the two. We move the inner end of the brow as the iris rises. The audience supplies the meaning. The chosen timing is fictional.
-2. **Silhouette.** [Disney Animation’s look development overview](https://www.disneyanimation.com/process/look-development/) describes using guide curves to shape hair. Our small renderer uses tapered strips along quadratic curves around the ears, cheeks and crown. Stable roots prevent the tufts jumping between frames. These are simplified portrait details in shots 06, 11, 14 and 21.
+2. **Silhouette.** [Disney Animation’s look development overview](https://www.disneyanimation.com/process/look-development/) describes using guide curves to shape hair. Our small renderer uses tapered strips along quadratic curves around the ears, cheeks and crown. Stable roots prevent the tufts jumping between frames. The carry shots now share these details with the four portraits.
 3. **Contact.** The packet used to rotate independently of the head tilt. In the three carrying portraits, the top midpoint now follows a point at the mouth. Subtract the card’s half-height along its own up axis to get its centre. Tilting the head turns both the card and the point together.
 
 ### Give your agent one timing edit
@@ -74,6 +74,32 @@ build/check-face
 bash preview.sh 1548
 bash render.sh --shots 6 11 14 21
 ```
+
+## Keep the bite still and let the edge follow
+
+![Three frames of the walk from shot 09, with the earlier version above and the revised grip and fringe below.](carry.jpg)
+
+**Frames 2275, 2280 and 2285.** Look at the gold border just under the nose, then follow a bottom corner. The old packet moved from its centre. Its top edge could cut into the muzzle. In the new version Rocky grips one point and the paper bends beneath it.
+
+![Rocky carrying the packet on the jetty, shown at 12 fps for a lightweight preview.](carry.webp)
+
+[Anthony Wong’s pendulum lesson at Animation Mentor](https://www.animationmentor.com/blog/tutorial-overlap-pendulum-motion-animation/) shows how motion travels from a moving support to the free end of a chain. For the paper, the support is the bite. The ear fringe follows the same principle.
+
+1. **Fix the top.** [carry.h](../carry.h) places the centre of the top edge in head coordinates. Moving the head carries that point through yaw, pitch and roll.
+2. **Delay the bottom.** Walk down the sheet in four short steps. Each step follows a slightly later part of the stride cycle. Scale the bend by distance from the bite. Use those same points for the foil so the pattern stays on the paper.
+3. **Keep each frame independent.** Calculate the bend from the stride phase and film clock. Rendering frame 2280 in isolation needs no previous frame. The ear tips trail their roots by a smaller, separate movement.
+
+The flexible sheet appears in shots 05, 08, 09, 10, 20 and 22. Portraits, pickups and the owner's hand use the rigid version for close contact. This is an animated bend with no paper collision simulation.
+
+```bash
+bash check.sh
+bash preview.sh 2280
+bash render.sh --shots 5 8 9 10 20 22
+```
+
+[The carry test](../tests/carry.cpp) samples all six timelines with a moving test head. It checks that the bite stays fixed, the sheet keeps its length within tolerance and the lower edge flexes. It cannot judge whether the movement reads well.
+
+**Try a change.** In a separate copy, replace the delay term `1.38f*v` in carry.h with zero. Render shot 09 again. Compare the frames above and watch the lower edge when Rocky changes from rising to falling. Restore the original value before building the full film.
 
 ## Let the owner ask
 
@@ -188,3 +214,20 @@ A contact sheet will reveal framing errors. It cannot prove that the dog moves n
 The earlier cut animated twelve poses per second and showed each twice. This version computes time from the integer frame index divided by 24. It renders a fresh pose, camera and lighting state at each step. Even then, the first full encode had 5,760 frames but only 5,758 different pictures. The dark ends of the eased fades collapsed to identical black frames in the codec.
 
 The fix was to change the fade curve and render the two affected shots again. The verification script checks decoded frames, so it sees what survived compression. Distinct frames alone cannot prove good animation. A changing background could hide a frozen dog. Inspect a walking sequence as well.
+
+
+### Verify the sound and picture together
+
+The [FFprobe manual](https://ffmpeg.org/ffprobe.html#Main-options) explains how to inspect packets and hash their contents. [verify.py](../verify.py) checks the original video timestamps before a decoder can round them. It sorts presentation times because compressed frames can arrive out of order. Frame number *n* must appear at exactly *n* / 24 seconds.
+
+A replacement track can be exactly four minutes long. The verifier compares the audio packet hashes, times and durations against the project’s [original soundtrack](../audio/harbour.m4a), then decodes the audio. Use this test on the full master. The small screening copy deliberately re-encodes the audio.
+
+Run the tests and assembly from the repository root after rendering all shots.
+
+```bash
+bash check.sh
+bash finish.sh
+bash screening.sh
+```
+
+Check the gestures in the [24-shot contact sheet](shots.jpg). Each row shows four consecutive shots, read from left to right. The sheet samples five seconds into each shot. Watch the actual cut to judge timing.

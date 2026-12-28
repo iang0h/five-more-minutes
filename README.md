@@ -10,7 +10,7 @@ This started with a photo of Rocky carrying an ang pao. The exchange on the jett
 
 **[Download the four-minute screening copy](https://raw.githubusercontent.com/iang0h/five-more-minutes/main/docs/screening.mp4)** · 360p · about 12 MB · sound on
 
-[Start with your agent](AGENTS.md) · [Explore the shots](docs/directors-notebook.md) · [Read the renderer](film.cpp) · [Edit the story](titles.py)
+[See all 24 shots](docs/shots.jpg) · [Start with your agent](AGENTS.md) · [Explore the shots](docs/directors-notebook.md) · [Read the renderer](film.cpp) · [Edit the story](titles.py)
 
 ## Give this to your coding agent
 
@@ -37,6 +37,8 @@ Keep the original safe. Don't publish anything.
 
 [Build the harbour reflections](docs/directors-notebook.md#give-them-a-boat-to-watch) · [Watch the boat come home](docs/harbour.webp)
 
+[Keep the bite still while the paper bends](docs/directors-notebook.md#keep-the-bite-still-and-let-the-edge-follow) · [Watch the carry](docs/carry.webp)
+
 ## Draw one frame first
 
 Use Bash, GCC with GNU C++17, Python 3.9+, FFmpeg and ffprobe with libx264 and libass. The captions use Playfair Display, DejaVu Serif and DejaVu Sans. Font substitution may change spacing. The tested environment is Linux with FFmpeg 7.1.6. No GPU, API keys or video generation service required.
@@ -48,6 +50,8 @@ bash preview.sh 1548
 ```
 
 Open **build/frame-1548.png**. This is a clean frame without lettering. Pick any frame from 0 through 5759.
+
+Run `bash check.sh` to test the paws, face, packet, owner and harbour without rendering the film. Each test compiles in a temporary directory.
 
 ## Make it move
 
@@ -72,7 +76,7 @@ For the small shareable edition, run `bash finish.sh && bash screening.sh` after
 
 The result of the full render is **build/Five-More-Minutes-1080p.mp4**. Leave a few GB free. Reduce JOBS to 1 on a small machine. To repair one shot, run `bash render.sh 6 6` and then `bash finish.sh`. Render every affected shot after a global change.
 
-The final step mixes in the supplied four-minute soundtrack and decodes every frame to check timing, resolution and repeated pictures. Run it again with `python3 verify.py build/Five-More-Minutes-1080p.mp4`.
+The final step copies the supplied soundtrack, checks its packet contents and timing, decodes the audio and verifies every frame for timing, resolution and repeated pictures. Run it again with `python3 verify.py build/Five-More-Minutes-1080p.mp4`.
 
 ## Under the hood
 
@@ -80,6 +84,7 @@ The final step mixes in the supplied four-minute soundtrack and decodes every fr
 | --- | --- | --- |
 | Paw contact and footfall order | [gait.h](gait.h) and [the gait test](tests/gait.cpp) | Shots 01 and 12 |
 | Crouch and release | [offer.h](offer.h) and [its test](tests/offer.cpp) | Shots 16–17 |
+| Carrying the packet | [carry.h](carry.h) and [its test](tests/carry.cpp) | Shots 05, 08–10, 20 and 22 |
 | Picking up the packet | `pickupPose()` in [film.cpp](film.cpp) and [its test](tests/pickup.cpp) | Shots 03–04 and 18–19 |
 | Timing the offer | [expression.h](expression.h) and [its test](tests/expression.cpp) | Shots 06 and 21 |
 | Rocky’s ears and eyes | `dog()` in [film.cpp](film.cpp) | Shots 01 and 14 |
