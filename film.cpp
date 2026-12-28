@@ -32,7 +32,7 @@ V eye,fw,rt,up,sun;
  bool casting=false;
  V onDeck(V p){return {p.x-p.y*.57f,.001f,p.z+p.y*1.23f};}
 struct Pix{F z;V c;};
-Pix buf[N];unsigned char out[N*3];
+Pix mainView[N],*buf=mainView;unsigned char out[N*3];
 unsigned seed;
 F rnd(){seed=1664525*seed+1013904223;return (seed>>8)/16777216.f;}
 V project(V p){if(casting)p=onDeck(p);p=p-eye;F z=p.dot(fw);return{W/2+zoom*p.dot(rt)/z,H/2-zoom*p.dot(up)/z,z};}
@@ -123,7 +123,10 @@ void backdrop(){
  F k=a.x+.09*sinf(h*35)-1.12;
  c=mix(c,mix(cloud,gray,S(k*7)),S(k*60));
  c=c+V{152,80,32}*((1-night)*.016/(.016+r));
- if(r<.0021&&night<.91)c=C(0xfffee1,0xff9864,night);
+ if(r<.0021){
+  if(int(t/10)==23||int(t/10)==15)c=mix(c,C(0xfffee1,0xff9864,night),1-S((night-.85f)/.107f));
+  else if(night<.91)c=C(0xfffee1,0xff9864,night);
+ }
  }else{
  F b=sky[y][(x+int(t*13))%W].y*.23+a.z*.5+wave;
  c=C(0x228797,0x1d3b59,night)*(.64+b);
@@ -373,6 +376,7 @@ void dog(V root,F yaw,F gait,F phase,F sit,F look,F pitch,F lean,bool carry,F si
   packet(A(.275,-.073,0)-card.j*.091,card);
  }else if(carry&&!picking)packet(A(.304,-.137,0),turn(yaw+look,pitch+.37));
 }
+#include "harbour.h"
 void village(){
  // Headlands, palms, lantern strings and moored fishing boats
  seed=315;
@@ -398,7 +402,8 @@ void village(){
  V p=cable(j/18.f);rod(p,cable((j+1)/18.f),.009,dark);
  if(j%2==1){rod(p,p-Y*.13,.009,dark);egg(p-Y*.16,{.056,.074,.056},0x1ffe28c,{},5);}
  }}
- for(int i=0;i<7;i++){
+ if(bay::wide(int(t/10)))bay::fleet(int(t/10));
+ else for(int i=0;i<7;i++){
  V a{F(i*3-9),-.46f+.035f*sinf(i+t),-6.6f+.32f*sinf(i*7)};
  box(a,{.72,.115,.23},i%2?0x265975:0x993331);
  box(a+Y*.114,{.731,.026,.24},0xffc47b);
@@ -503,21 +508,47 @@ void frame(int no){
  case 20:carry=true;legs=true;pitch=.35;distance=3.2;az=-.18;el=.16;aim={.53,.52,0};sit=ramp(203,207);break;
  case 21:carry=true;sit=1;look=.45;pitch=.1;distance=1.21-.15*S((u-.33)/.46);az=1.42+.23*v;el=.03;aim={.4,.69,.066};night=.48;break;
  case 22:carry=true;distance=2.3+v*2;az=.17;el=.04;aim={x+.18f,.53,0};night=.43+.3*v;break;
- case 23:legs=true;sit=1;distance=4+6*v;az=.34-.14*v;el=.07;aim={.4,.7,0};pitch=.32;night=.65+.32*v;solar=.08-.07*v;break;
+ case 23:legs=true;sit=1;distance=4+6*v;az=.25-.23*v;el=.12+.135*S(u/.77);aim={.57f+.36f*v,.76f,0};pitch=.32-.35*ramp(232,235);look=.15-.92*ramp(232,235);night=.65+.32*v;solar=.08-.07*v;break;
  }
  zoom=1545;eye=aim+V{sinf(az)*cosf(el),sinf(el),cosf(az)*cosf(el)}*distance;
  fw=(aim-eye).unit();rt=fw.cross(Y).unit();up=rt.cross(fw);
- sun=V{.39f,solar,-1}.unit();backdrop();village();
+ sun=V{.39f,solar,-1}.unit();
+ if(bay::wide(scene)){
+  V camera=eye;
+  buf=bay::reflection;
+  for(int i=0;i<N;i++)buf[i].z=500;
+  bay::reflectCamera();
+  village();
+  bay::reflectCamera();
+  eye=camera;
+  buf=mainView;
+ }
+ backdrop();village();
+ if(bay::wide(scene))bay::resolve(scene);
  V root{x,.005,0};
  fill(shadow,shadow+N,0);casting=true;
  dog(root,yaw,pace,phase,sit,look,pitch,lean,carry,sz);
  if(hand)offer::draw(t);
+ else if(legs&&bay::wide(scene)){
+  for(int h:{-1,1}){
+   V a{owner+.055f*h,.106f,.154f*h};
+   rod(a,a+Y*.96,.076,0x294156,.117);
+  }
+  egg({owner,1.25,0},{.166,.32,.24},dark);
+ }
  else if(legs)box({owner,.7,0},{.13,.7,.19},dark);
  casting=false;
  for(int i=0;i<N;i++)if(shadow[i]&&buf[i].z<15){
  V ray=fw+rt*((i%W-W/2)/zoom)+up*((H/2-i/W)/zoom);
  V q=eye+ray*buf[i].z;
- if(abs(q.y)<.06&&abs(q.z)<1.35)buf[i].c=buf[i].c*.6+V{5,9,24};
+ // A long plank interpolates camera depth imperfectly. For wide shots
+ // test the ray against the top plane before clipping at the deck edge.
+ bool deck=abs(q.y)<.06&&abs(q.z)<1.35;
+ if(bay::wide(scene)&&ray.y<0){
+  F hit=(-.002f-eye.y)/ray.y;
+  deck=abs(eye.z+ray.z*hit)<1.35&&buf[i].z>hit-.08&&buf[i].z<hit+.95;
+ }
+ if(deck)buf[i].c=buf[i].c*.6+V{5,9,24};
  }
  if(hand)offer::draw(t);
  else if(legs){
@@ -525,18 +556,19 @@ void frame(int no){
  egg({owner,1.51,0},{.166,.17,.258},0xe6d8bd);
  rod({owner,1.5,0},{owner,1.76,0},.094,0xce805e);
  V head{owner-.045f,1.785f+.009f*sinf(t*2),0};
- egg(head,{.14,.183,.137},0xe6a172);
- egg(head+V{.031,.067,0},{.151,.149,.153},0x231c29);
+ Basis face=turn(scene==23?1.23f*ramp(232.6,235.8):0,scene==23?.245f*(1-ramp(232.6,235.8)):0);
+ egg(head,{.14,.183,.137},0xe6a172,face);
+ egg(head+face(.031,.067,0),{.151,.149,.153},0x231c29);
  for(int j:{-1,1}){
- egg(head+V{0,0,.13f*j},{.033,.05,.023},0xde906b);
- egg(head+V{-.129f,.002f,.051f*j},{.013,.009,.01},dark);
+ egg(head+face(0,0,.13f*j),{.033,.05,.023},0xde906b);
+ egg(head+face(-.129f,.002f,.051f*j),{.013,.009,.01},dark);
  V shoulder{owner,1.5f,j*.225f},elbow{owner-.034f,1.19f,j*.266f};
  rod(shoulder,elbow,.093,0xe6d8bd,.074);egg(shoulder,{.095,.1,.093},0xe6d8bd);
  {
  V wrist{owner-.12f+.025f*sinf(t*2),.883f,j*.254f};
  rod(elbow,wrist,.072,0xdc956f,.045);egg(wrist,{.052,.096,.042},0xd38c65);}
  }
- egg(head+V{-.14,-.031,0},{.035,.029,.025},0xe29b72);
+ egg(head+face(-.14,-.031,0),{.035,.029,.025},0xe29b72);
  }
  
  if(!pace)egg(root+X*.115,{.414,.006,.151},0x513746,{},10);

@@ -35,6 +35,8 @@ Keep the original safe. Don't publish anything.
 
 [Animate the owner’s reach](docs/directors-notebook.md#let-the-owner-ask) · [Watch the hand release the packet](docs/reach.webp)
 
+[Build the harbour reflections](docs/directors-notebook.md#give-them-a-boat-to-watch) · [Watch the boat come home](docs/harbour.webp)
+
 ## Draw one frame first
 
 Use Bash, GCC with GNU C++17, Python 3.9+, FFmpeg and ffprobe with libx264 and libass. The captions use Playfair Display, DejaVu Serif and DejaVu Sans. Font substitution may change spacing. The tested environment is Linux with FFmpeg 7.1.6. No GPU, API keys or video generation service required.
@@ -82,7 +84,8 @@ The final step mixes in the supplied four-minute soundtrack and decodes every fr
 | Timing the offer | [expression.h](expression.h) and [its test](tests/expression.cpp) | Shots 06 and 21 |
 | Rocky’s ears and eyes | `dog()` in [film.cpp](film.cpp) | Shots 01 and 14 |
 | Camera distance and timing | `frame()` | Shot 06 |
-| Houses, boats and lanterns | `village()` | Shot 00 |
+| Boat motion and reflections | [harbour.h](harbour.h) and [its test](tests/harbour.cpp) | Shots 00, 07, 15 and 23 |
+| Houses and lanterns | `village()` | Shot 00 |
 | Sky, water and sunset | `backdrop()`, `paint()`, `finish()` | Shots 00 and 15 |
 | Dialogue and titles | [titles.py](titles.py) | Shot 03 |
 | Music and sea ambience | [audio/harbour.m4a](audio/harbour.m4a) | Listen across 02:00 |

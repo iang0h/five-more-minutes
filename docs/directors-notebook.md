@@ -137,6 +137,38 @@ bash render.sh --shots 3 4 18 19
 
 In this renderer, sky and waves are procedural backgrounds. Houses and palms are meshes. The moving body casts an approximate projected shadow onto the jetty. Surface normals drive warm highlights, a depth comparison draws contours, and a final screen pass adds glow and grain. This is stylised shading with no ray tracing. Water reflections and the contact shadow are approximations.
 
+## Give them a boat to watch
+
+![A lit fishing boat comes in from the right while Rocky and his owner turn towards it.](harbour.webp)
+
+At 03:51 the last line says they stayed for the boats. Watch Rocky first, then the owner. Their heads turn a little apart in time. The rising camera reveals the cabin above the rope just as their attention moves out across the water.
+
+The [Sabah Tourism Board’s account of Kota Kinabalu’s waterfront](https://sabahtourism.com/article/what-to-do-in-kota-kinabalu-and-tunku-abdul-rahman-national-park/) describes watching fishing boats bring back their catch. That gave us a local action for the last shot. The jetty, fleet and route are invented.
+
+![Earlier frames on the left and revised frames on the right. Above, the walk at frame 1800. Below, the closing view at frame 5640.](harbour.jpg)
+
+### Make one light touch two surfaces
+
+A lit window is easy to draw. Its reflection has to stay under the boat as both the camera and the hull move. [GPU Gems, chapter 1](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models) separates slow surface motion from smaller ripples. We adapted that distinction in [harbour.h](../harbour.h).
+
+1. **Move the hull.** Sample two travelling waves at the boat’s position and film time. Use the same function for the moored boats. They rise by different amounts because they occupy different points on the water.
+2. **Reflect the camera.** Mirror its height and axes across the water plane, then draw the village and boats again. A marker at water level should project to the same pixel in both views. This catches an inverted image or a wrong plane height.
+3. **Break up the light.** For each visible water pixel, intersect its viewing ray with the plane. Sample the reflected image nearby using the swell and shorter waves at that location. Keep some of the blue underneath. Let bright windows contribute more colour than dark hulls.
+
+Only shots 00, 07, 15 and 23 pay for this extra pass. It reflects the set and vessels, excluding the characters. The wake is a moving pattern and the water geometry stays flat. The other shots retain the simpler background.
+
+Run these from the project root. [The test](../tests/harbour.cpp) checks the wave bounds and motion, boat travel and alignment of 19 waterline markers. Inspect the actual pictures too. A correct projection can still hide the boat behind the rail.
+
+```bash
+mkdir -p build
+g++ -std=c++17 tests/harbour.cpp -o build/check-harbour
+build/check-harbour
+bash preview.sh 5640
+bash render.sh --shots 0 7 15 23
+```
+
+**Try a camera edit.** In a separate copy, hold the elevation in case 23 of film.cpp at 0.12 radians. Compare frames 5600, 5640 and 5664 with the published version. When can you first see the cabin windows clearly? Restore the original camera before rebuilding the full film.
+
 ## Three exercises
 
 1. **Acting.** Change the pause in shot 06 by half a second. Keep the packet in the same place relative to the muzzle. Compare 24 frames on either side of the change.
